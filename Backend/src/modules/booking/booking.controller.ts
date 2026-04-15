@@ -1,0 +1,76 @@
+import { Request, Response } from "express";
+import * as service from "./booking.service";
+import { success } from "../../utils/apiResponse";
+import type { AuthRequest } from "../../middleware/auth.middleware";
+import { AppError } from "../../utils/AppError";
+import { asyncHandler } from "../../utils/asyncHandler";
+
+export const createBooking = asyncHandler(async (req: AuthRequest, res: Response) => {
+  if (!req.userId) {
+    throw new AppError("Authentication required", 401, "UNAUTHORIZED");
+  }
+
+  const booking = await service.createBooking({
+    eventId: req.body.eventId,
+    seats: req.body.seats,
+    userId: req.userId,
+  });
+  return res.status(201).json(success(booking, "Booking created successfully"));
+});
+
+export const getBooking = asyncHandler(async (req: Request, res: Response) => {
+  const booking = await service.getBooking(req.query);
+  return res.status(200).json(success(booking));
+});
+
+export const getBookingCount = asyncHandler(async (req: Request, res: Response) => {
+  const booking = await service.getBookingCount(req.query);
+  return res.status(200).json(success({ count: booking }));
+});
+
+
+
+export const getBookingByUser = asyncHandler(async (req: AuthRequest, res: Response) => {
+  if (req.role !== "ADMIN" && req.userId !== req.params.id) {
+    throw new AppError("Not allowed to view these bookings", 403, "FORBIDDEN");
+  }
+
+  const booking = await service.getBookingByUser(req.params);
+  return res.status(200).json(success(booking));
+});
+
+export const getMyBookings = asyncHandler(async (req: AuthRequest, res: Response) => {
+  if (!req.userId) {
+    throw new AppError("Authentication required", 401, "UNAUTHORIZED");
+  }
+
+  const booking = await service.getBookingByUser({ id: req.userId });
+  return res.status(200).json(success(booking));
+});
+
+export const deleteBooking = asyncHandler(async (req: Request, res: Response) => {
+  const booking = await service.deleteBookingById(req.params);
+  return res.status(200).json(success(booking, "Booking deleted successfully"));
+});
+
+export const updateStatus = asyncHandler(async (req: Request, res: Response) => {
+  const booking = await service.updateBookingStatus(
+    req.params.id,
+    req.body.status,
+  );
+  return res.status(200).json(success(booking, "Booking status updated"));
+});
+
+export const cancelBooking = asyncHandler(async (req: AuthRequest, res: Response) => {
+  const booking = await service.getBookingById(req.params.id);
+  if (!booking) {
+    throw new AppError("Booking not found", 404, "BOOKING_NOT_FOUND");
+  }
+
+  if (req.role !== "ADMIN" && booking.userId !== req.userId) {
+    throw new AppError("Not allowed to cancel this booking", 403, "FORBIDDEN");
+  }
+
+  const cancelledBooking = await service.cancelBooking(req.params.id);
+  return res.status(200).json(success(cancelledBooking, "Booking cancelled"));
+});
