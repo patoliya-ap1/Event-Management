@@ -1,20 +1,31 @@
-import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect } from "react";
+import { useNavigate, useLocation } from "react-router-dom";
 import { motion } from "framer-motion";
+import { toast } from "react-toastify";
 
 export default function BookingSuccess() {
-  const navigate = useNavigate();
-  const [booking, setBooking] = useState<any>(null);
+  const navigate  = useNavigate();
+  const location  = useLocation();
+  const booking   = location.state as any;
 
   useEffect(() => {
-    const raw = sessionStorage.getItem("lastBooking");
-    if (!raw) { navigate("/events", { replace: true }); return; }
-    setBooking(JSON.parse(raw));
-    // Clean up so users can't revisit stale data
-    sessionStorage.removeItem("lastBooking");
-  }, [navigate]);
+    // If no booking data in router state, redirect to events
+    if (!booking) {
+      navigate("/events", { replace: true });
+      return;
+    }
+    // Fire toast after component paints (300ms ensures it's visible)
+    const timer = setTimeout(() => {
+      toast.success("🎉 Payment successful! Your booking is pending approval.", {
+        autoClose: 5000,
+        position: "top-center",
+      });
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [booking, navigate]);
 
   if (!booking) return null;
+
 
   const methodLabel: Record<string, string> = {
     upi: "UPI", card: "Debit/Credit Card", netbanking: "Net Banking", wallet: "Wallet",
@@ -99,7 +110,7 @@ export default function BookingSuccess() {
 
           {/* Actions */}
           <div className="px-6 py-5 space-y-3">
-            <button onClick={() => navigate("/booking")}
+            <button onClick={() => navigate("/user-dashboard?tab=bookings")}
               className="w-full rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 py-3.5 text-sm font-bold text-white shadow-md transition hover:-translate-y-0.5 hover:shadow-lg">
               View My Bookings
             </button>

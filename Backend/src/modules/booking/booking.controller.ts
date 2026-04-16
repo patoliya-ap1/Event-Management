@@ -4,6 +4,10 @@ import { success } from "../../utils/apiResponse";
 import type { AuthRequest } from "../../middleware/auth.middleware";
 import { AppError } from "../../utils/AppError";
 import { asyncHandler } from "../../utils/asyncHandler";
+import { sendInvoiceEmail } from "../../utils/sendInvoice";
+import { sendCancellationEmail } from "../../utils/sendCancellation";
+import { sendApprovalEmail } from "../../utils/sendApproval";
+import * as notificationService from "../notification/notification.service";
 
 export const createBooking = asyncHandler(async (req: AuthRequest, res: Response) => {
   if (!req.userId) {
@@ -15,6 +19,10 @@ export const createBooking = asyncHandler(async (req: AuthRequest, res: Response
     seats: req.body.seats,
     userId: req.userId,
   });
+
+  // Fire off the email in the background
+  sendInvoiceEmail(booking);
+
   return res.status(201).json(success(booking, "Booking created successfully"));
 });
 
@@ -58,6 +66,19 @@ export const updateStatus = asyncHandler(async (req: Request, res: Response) => 
     req.params.id,
     req.body.status,
   );
+
+  if (req.body.status === "APPROVED") {
+    // Send email
+    sendApprovalEmail(booking);
+
+    // Create in-app notification
+    notificationService.createNotification({
+      userId: booking.userId,
+      type: "booking_approved",
+      message: `Your booking for ${booking.event.title} has been approved!`,
+    }).catch(err => console.error("Failed to create notification:", err));
+  }
+
   return res.status(200).json(success(booking, "Booking status updated"));
 });
 
@@ -72,5 +93,9 @@ export const cancelBooking = asyncHandler(async (req: AuthRequest, res: Response
   }
 
   const cancelledBooking = await service.cancelBooking(req.params.id);
+
+  // Fire off the cancellation email in the background
+  sendCancellationEmail(cancelledBooking);
+
   return res.status(200).json(success(cancelledBooking, "Booking cancelled"));
 });
