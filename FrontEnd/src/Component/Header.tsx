@@ -3,6 +3,7 @@ import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useAppDispatch, useAppSelector } from "../hooks";
 import { logoutUser as logoutUserAction } from "../store/authSlice";
 import { motion, AnimatePresence } from "framer-motion";
+import { NotificationDropdown } from "./NotificationDropdown";
 
 /* ─── Avatar Dropdown ────────────────────────────────────── */
 const AvatarDropdown = ({
@@ -272,11 +273,14 @@ const Header = () => {
                   </NavLink>
                 </>
               ) : (
-                <AvatarDropdown
-                  user={user}
-                  isTransparent={isTransparent}
-                  onLogout={handleLogout}
-                />
+                <>
+                  <NotificationDropdown isTransparent={isTransparent} />
+                  <AvatarDropdown
+                    user={user}
+                    isTransparent={isTransparent}
+                    onLogout={handleLogout}
+                  />
+                </>
               )}
             </div>
           </nav>

@@ -98,21 +98,22 @@ export default function Payment() {
       const res = await apiClient.post("/bookings/", { eventId, seats });
       const bookingId = res.data.data?.id ?? res.data.data?.bookingId ?? "BK-" + Date.now();
 
-      // Store booking info in sessionStorage for success page
-      sessionStorage.setItem("lastBooking", JSON.stringify({
-        bookingId,
-        eventTitle:    event.title,
-        eventDate:     event.date,
-        eventLocation: event.location,
-        seats,
-        payMethod:     method,
-        paidAt:        new Date().toISOString(),
-        userName:      user?.name,
-        userEmail:     user?.email,
-        totalPaid:     (event.price ?? 0) * seats,
-      }));
-
-      navigate("/booking-success", { replace: true });
+      // Pass booking data via React Router state (avoids StrictMode sessionStorage issues)
+      navigate("/booking-success", {
+        replace: true,
+        state: {
+          bookingId,
+          eventTitle:    event.title,
+          eventDate:     event.date,
+          eventLocation: event.location,
+          seats,
+          payMethod:     method,
+          paidAt:        new Date().toISOString(),
+          userName:      user?.name,
+          userEmail:     user?.email,
+          totalPaid:     (event.price ?? 0) * seats,
+        },
+      });
     } catch (err: any) {
       setProcessing(false);
       toast.error(err?.response?.data?.message || "Payment failed. Please try again.");

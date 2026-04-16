@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { apiClient } from "../api/axiosInstance";
 import { useAppSelector, useAppDispatch } from "../hooks";
-import { logoutUser } from "../store/authSlice";
+import { logoutUser, fetchCurrentUser } from "../store/authSlice";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "react-toastify";
 
@@ -125,9 +125,12 @@ export default function UserDashboard() {
   /* ── save profile ── */
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!user?.id) return;
     try {
       setSaving(true);
-      await apiClient.put("/users/profile", { name, email });
+      await apiClient.put(`/users/${user.id}`, { name, email });
+      // Refresh Redux store + localStorage so UI updates everywhere
+      await dispatch(fetchCurrentUser());
       toast.success("Profile updated ✅");
     } catch (err: any) {
       toast.error(err?.response?.data?.message || "Update failed");
@@ -151,7 +154,7 @@ export default function UserDashboard() {
     try {
       setSaving(true);
       await apiClient.patch(`/bookings/${cancellingBooking.id}/cancel`);
-      toast.success("Booking cancelled");
+      toast.success("Booking cancelled — you can re-book this event anytime.");
       setCancelModal(false);
       setCancellingBooking(null);
       fetchBookings();
@@ -528,17 +531,7 @@ export default function UserDashboard() {
                   </form>
                 </div>
 
-                {/* Account actions */}
-                <div className="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-100 space-y-3">
-                  <h3 className="font-bold text-slate-900">Account</h3>
-                  <button onClick={handleLogout}
-                    className="flex w-full items-center gap-3 rounded-xl border border-rose-100 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-600 transition hover:bg-rose-100">
-                    <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15m3 0l3-3m0 0l-3-3m3 3H9" />
-                    </svg>
-                    Sign Out of EventHub
-                  </button>
-                </div>
+
               </motion.div>
             )}
 

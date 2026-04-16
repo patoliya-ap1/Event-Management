@@ -4,6 +4,8 @@ import eventRoutes from "./modules/event/event.routes";
 import bookingRoutes from "./modules/booking/booking.routes";
 import userRoutes from "./modules/user/user.route";
 import uploadRouter from "./utils/upload";
+import contactRoutes from "./modules/contact/contact.routes";
+import notificationRoutes from "./modules/notification/notification.routes";
 import { errorHandler } from "./middleware/error.middleware";
 import cookieParser from "cookie-parser";
 import { AppError } from "./utils/AppError";
@@ -24,6 +26,8 @@ app.use("/api/events",  eventRoutes);
 app.use("/api/bookings",bookingRoutes);
 app.use("/api/users",  userRoutes);
 app.use("/api/upload", uploadRouter);
+app.use("/api/contact", contactRoutes);
+app.use("/api/notifications", notificationRoutes);
 
 app.use((req, _res, next) => {
   next(new AppError(`Route ${req.originalUrl} not found`, 404, "ROUTE_NOT_FOUND"));

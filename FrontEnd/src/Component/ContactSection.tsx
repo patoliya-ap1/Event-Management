@@ -1,5 +1,7 @@
 import React, { useState } from "react";
-import { Paper, Typography, TextField, Button } from "@mui/material";
+import { Paper, Typography, TextField, Button, CircularProgress } from "@mui/material";
+import { apiClient } from "../api/axiosInstance";
+import { toast } from "react-toastify";
 
 interface ContactForm {
   name: string;
@@ -20,9 +22,26 @@ const ContactSection = () => {
     setForm({ ...form, [e.target.name]: e.target.value });
   };
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const [isLoading, setIsLoading] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    console.log(form);
+    
+    if (!form.name || !form.email || !form.message) {
+      toast.error("Please fill in all fields");
+      return;
+    }
+
+    try {
+      setIsLoading(true);
+      const { data } = await apiClient.post("/contact", form);
+      toast.success(data.message || "Message sent successfully!");
+      setForm({ name: "", email: "", message: "" });
+    } catch (error: any) {
+      toast.error(error?.response?.data?.message || "Failed to send message");
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -161,8 +180,9 @@ const ContactSection = () => {
                   boxShadow: "0 12px 30px rgba(99,102,241,0.35)",
                 },
               }}
+              disabled={isLoading}
             >
-              Send Message
+              {isLoading ? <CircularProgress size={24} color="inherit" /> : "Send Message"}
             </Button>
           </form>
         </Paper>

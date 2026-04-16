@@ -7,6 +7,25 @@ export const createBooking = async (data: any) => {
     throw new AppError("Seats must be at least 1", 400, "INVALID_SEAT_COUNT");
   }
 
+  // ── Check for an existing booking by this user for this event ──────────
+  const existingBooking = await prisma.booking.findUnique({
+    where: { userId_eventId: { userId: data.userId, eventId: data.eventId } },
+  });
+
+  if (existingBooking) {
+    if (existingBooking.status === "CANCELLED") {
+      // Remove the stale cancelled record so we can create a fresh one
+      await prisma.booking.delete({ where: { id: existingBooking.id } });
+    } else {
+      // Active booking (PENDING / APPROVED) — block duplicate
+      throw new AppError(
+        "You already have an active booking for this event",
+        409,
+        "BOOKING_ALREADY_EXISTS",
+      );
+    }
+  }
+
   const event = await prisma.event.findUnique({
     where: { id: data.eventId },
     include: {
@@ -47,8 +66,13 @@ export const createBooking = async (data: any) => {
       ...data,
       seats: requestedSeats,
     },
+    include: {
+      user: true,
+      event: true,
+    },
   });
 };
+
 
 export const getBooking = async (query: any) => {
   return prisma.booking.findMany({
@@ -134,42 +158,32 @@ export const updateBookingStatus = async (id: string, status: any) => {
   return prisma.booking.update({
     where: { id },
     data: { status },
+    include: {
+      user: true,
+      event: true,
+    },
   });
 };
 
 export const cancelBooking = async (id: string) => {
   const booking = await prisma.booking.findUnique({
     where: { id },
+    include: {
+      user: { select: { id: true, name: true, email: true, role: true } },
+      event: { select: { id: true, title: true, location: true, date: true, category: true, capacity: true, price: true } },
+    },
   });
   if (!booking) {
     throw new AppError("Booking not found", 404, "BOOKING_NOT_FOUND");
   }
 
-  return prisma.booking.update({
-    where: { id },
-    data: { status: "CANCELLED" },
-    include: {
-      user: {
-        select: {
-          id: true,
-          name: true,
-          email: true,
-          role: true,
-        },
-      },
-      event: {
-        select: {
-          id: true,
-          title: true,
-          location: true,
-          date: true,
-          category: true,
-          capacity: true,
-        },
-      },
-    },
-  });
+  // Delete the record so the user can re-book the same event in the future
+  // (@@unique([userId, eventId]) would block a new booking if we just set CANCELLED)
+  await prisma.booking.delete({ where: { id } });
+
+  return booking; // return the booking data before deletion for the response
 };
+
 
 export const getBookingById = async (id: string) => {
   return prisma.booking.findUnique({
